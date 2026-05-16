@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="时钟番茄钟">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#1a1040">
+  <title>数字时钟</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      height: 100%;
+      height: 100dvh;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: "Orbitron", monospace, sans-serif;
+      background: linear-gradient(135deg, #0a0e27 0%, #1a1040 35%, #2d1b69 65%, #0f1a3d 100%);
+      background-attachment: fixed;
+      color: #e0f7ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      min-height: 100%;
+      min-height: 100dvh;
+      min-height: -webkit-fill-available;
+      overflow: hidden;
+      position: relative;
+      padding:
+        env(safe-area-inset-top, 0)
+        env(safe-area-inset-right, 0)
+        env(safe-area-inset-bottom, 0)
+        env(safe-area-inset-left, 0);
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    input,
+    button {
+      -webkit-user-select: auto;
+      user-select: auto;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 200, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 200, 255, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(100, 80, 255, 0.15) 0%, transparent 70%);
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255, 60, 120, 0.35) 0%, rgba(255, 40, 80, 0.15) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .flash-overlay.active {
+      animation: bgFlash 0.55s ease-in-out 8;
+    }
+
+    @keyframes bgFlash {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+
+    .main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(0.75rem, 2.5vh, 1.5rem);
+      width: 100%;
+      max-width: 720px;
+      min-height: 0;
+      padding: clamp(0.75rem, 2vh, 1.5rem) 1rem;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    .clock-container {
+      text-align: center;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .time {
+      font-size: clamp(3.5rem, 14vw, 8rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      color: #00e5ff;
+      text-shadow:
+        0 0 10px rgba(0, 229, 255, 0.8),
+        0 0 30px rgba(0, 229, 255, 0.5),
+        0 0 60px rgba(100, 80, 255, 0.4);
+      user-select: none;
+    }
+
+    .time .separator {
+      display: inline-block;
+      animation: blink 1s step-end infinite;
+      margin: 0 0.05em;
+      color: #a78bfa;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.3; }
+    }
+
+    .date {
+      flex-shrink: 0;
+      width: 100%;
+      text-align: center;
+      font-size: clamp(0.7rem, 2.8vw, 1.1rem);
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      color: rgba(200, 220, 255, 0.75);
+      text-shadow: 0 0 15px rgba(167, 139, 250, 0.4);
+      padding-top: 0.25rem;
+      line-height: 1.5;
+    }
+
+    .label {
+      font-size: clamp(0.6rem, 2vw, 0.8rem);
+      letter-spacing: 0.5em;
+      color: rgba(167, 139, 250, 0.6);
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+    }
+
+    /* 番茄钟 */
+    .pomodoro {
+      flex-shrink: 0;
+      width: 100%;
+      text-align: center;
+      padding: clamp(1rem, 3vh, 1.75rem) clamp(1rem, 4vw, 1.5rem);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 16px;
+      background: rgba(10, 14, 39, 0.55);
+      backdrop-filter: blur(12px);
+      box-shadow:
+        0 0 30px rgba(0, 229, 255, 0.08),
+        inset 0 0 40px rgba(100, 80, 255, 0.06);
+    }
+
+    .pomodoro-display {
+      font-size: clamp(2.5rem, 10vw, 4.5rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #ff6b9d;
+      text-shadow:
+        0 0 12px rgba(255, 107, 157, 0.7),
+        0 0 35px rgba(255, 107, 157, 0.35);
+      margin-bottom: 1.5rem;
+      user-select: none;
+      display: inline-block;
+      transition: color 0.3s;
+    }
+
+    .pomodoro-display.running {
+      color: #ff8fab;
+      animation: pomodoroGlow 1.2s ease-in-out infinite;
+    }
+
+    .pomodoro-display.running.tick {
+      animation:
+        pomodoroJump 0.45s ease-out,
+        pomodoroGlow 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pomodoroGlow {
+      0%, 100% {
+        text-shadow:
+          0 0 12px rgba(255, 107, 157, 0.7),
+          0 0 35px rgba(255, 107, 157, 0.35);
+      }
+      50% {
+        text-shadow:
+          0 0 20px rgba(255, 140, 180, 0.95),
+          0 0 50px rgba(255, 107, 157, 0.55);
+      }
+    }
+
+    @keyframes pomodoroJump {
+      0% { transform: scale(1) translateY(0); }
+      35% { transform: scale(1.12) translateY(-8px); }
+      65% { transform: scale(0.97) translateY(2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    .pomodoro-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .input-group label {
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      color: rgba(167, 139, 250, 0.75);
+    }
+
+    .pomodoro-input {
+      width: 5rem;
+      padding: 0.65rem 0.75rem;
+      font-family: inherit;
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-align: center;
+      color: #00e5ff;
+      background: rgba(0, 20, 50, 0.6);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      border-radius: 8px;
+      outline: none;
+      box-shadow:
+        0 0 12px rgba(0, 229, 255, 0.15),
+        inset 0 0 20px rgba(0, 229, 255, 0.05);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -moz-appearance: textfield;
+    }
+
+    .pomodoro-input::-webkit-outer-spin-button,
+    .pomodoro-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .pomodoro-input:focus {
+      border-color: #00e5ff;
+      box-shadow:
+        0 0 20px rgba(0, 229, 255, 0.35),
+        inset 0 0 20px rgba(0, 229, 255, 0.08);
+    }
+
+    .pomodoro-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .pomodoro-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      padding: 0.7rem 1.4rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-start {
+      color: #0a0e27;
+      background: linear-gradient(135deg, #00e5ff, #a78bfa);
+      border-color: rgba(0, 229, 255, 0.5);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    }
+
+    .btn-start:hover:not(:disabled) {
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.55);
+    }
+
+    .btn-pause {
+      color: #e0f7ff;
+      background: rgba(167, 139, 250, 0.2);
+      border-color: rgba(167, 139, 250, 0.5);
+    }
+
+    .btn-pause:hover:not(:disabled) {
+      background: rgba(167, 139, 250, 0.35);
+      box-shadow: 0 0 18px rgba(167, 139, 250, 0.3);
+    }
+
+    .btn-reset {
+      color: #ff8fab;
+      background: rgba(255, 107, 157, 0.12);
+      border-color: rgba(255, 107, 157, 0.45);
+    }
+
+    .btn-reset:hover:not(:disabled) {
+      background: rgba(255, 107, 157, 0.22);
+      box-shadow: 0 0 18px rgba(255, 107, 157, 0.25);
+    }
+
+    /* 提示框 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 25, 0.75);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s, visibility 0.3s;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      padding: 2rem 2.5rem;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      background: linear-gradient(160deg, rgba(26, 16, 64, 0.95), rgba(10, 14, 39, 0.98));
+      box-shadow:
+        0 0 40px rgba(0, 229, 255, 0.2),
+        0 0 80px rgba(255, 107, 157, 0.15);
+      text-align: center;
+      max-width: 90vw;
+      transform: scale(0.9);
+      transition: transform 0.3s;
+    }
+
+    .modal-overlay.show .modal {
+      transform: scale(1);
+    }
+
+    .modal p {
+      font-size: clamp(1rem, 4vw, 1.25rem);
+      letter-spacing: 0.12em;
+      color: #e0f7ff;
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+
+    .btn-modal {
+      color: #0a0e27;
+      background: linear-gradient(135deg, #00e5ff, #a78bfa);
+      border: none;
+      padding: 0.65rem 2rem;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .btn-modal:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.55);
+    }
+
+    /* 手机竖屏 */
+    @media (max-width: 430px) {
+      .main {
+        justify-content: flex-start;
+        gap: clamp(0.5rem, 1.8vh, 1rem);
+        padding: 0.5rem 0.875rem 0.25rem;
+      }
+
+      .clock-container .label {
+        margin-bottom: 0.5rem;
+        letter-spacing: 0.35em;
+      }
+
+      .time {
+        font-size: clamp(2.75rem, 16vw, 4.25rem);
+        letter-spacing: 0.05em;
+      }
+
+      .pomodoro .label {
+        margin-bottom: 0.5rem;
+      }
+
+      .pomodoro-display {
+        font-size: clamp(2rem, 11vw, 3rem);
+        margin-bottom: 1rem;
+      }
+
+      .pomodoro-controls {
+        margin-bottom: 1rem;
+      }
+
+      .btn {
+        padding: 0.65rem 1rem;
+        font-size: 0.72rem;
+        letter-spacing: 0.12em;
+      }
+
+      .date {
+        font-size: 0.68rem;
+        letter-spacing: 0.1em;
+        padding-bottom: 0.25rem;
+      }
+    }
+
+    /* 矮屏 iPhone（如 SE、缩放显示） */
+    @media (max-height: 680px) and (max-width: 430px) {
+      .time {
+        font-size: clamp(2.25rem, 14vw, 3.25rem);
+      }
+
+      .pomodoro-display {
+        font-size: clamp(1.75rem, 9vw, 2.5rem);
+        margin-bottom: 0.75rem;
+      }
+
+      .pomodoro {
+        padding: 0.75rem 0.875rem 1rem;
+      }
+
+      .label {
+        margin-bottom: 0.35rem;
+      }
+    }
+
+    /* 添加到主屏幕后的全屏体验 */
+    @media (display-mode: standalone) {
+      body {
+        padding-top: max(env(safe-area-inset-top, 0), 0.25rem);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="clock-container">
+      <p class="label">Digital Clock</p>
+      <div class="time" id="time" aria-live="polite" aria-atomic="true">
+        <span id="hours">00</span><span class="separator">:</span><span id="minutes">00</span><span class="separator">:</span><span id="seconds">00</span>
+      </div>
+    </div>
+
+    <section class="pomodoro" aria-label="番茄钟">
+      <p class="label">Pomodoro</p>
+      <div class="pomodoro-display" id="pomodoroDisplay" aria-live="polite">25:00</div>
+      <div class="pomodoro-controls">
+        <div class="input-group">
+          <input
+            type="number"
+            class="pomodoro-input"
+            id="pomodoroInput"
+            value="25"
+            min="1"
+            max="180"
+            aria-label="番茄钟分钟数"
+          />
+          <label for="pomodoroInput">分钟</label>
+        </div>
+      </div>
+      <div class="pomodoro-buttons">
+        <button type="button" class="btn btn-start" id="btnStart">开始</button>
+        <button type="button" class="btn btn-pause" id="btnPause" disabled>暂停</button>
+        <button type="button" class="btn btn-reset" id="btnReset">重置</button>
+      </div>
+    </section>
+
+    <p class="date" id="date" aria-live="polite"></p>
+  </main>
+
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <p id="modalTitle">时间到啦，休息一下吧！</p>
+      <button type="button" class="btn-modal" id="btnModalClose">好的</button>
+    </div>
+  </div>
+
+  <script>
+    const hoursEl = document.getElementById("hours");
+    const minutesEl = document.getElementById("minutes");
+    const secondsEl = document.getElementById("seconds");
+    const dateEl = document.getElementById("date");
+
+    const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      hoursEl.textContent = pad(now.getHours());
+      minutesEl.textContent = pad(now.getMinutes());
+      secondsEl.textContent = pad(now.getSeconds());
+
+      const y = now.getFullYear();
+      const m = pad(now.getMonth() + 1);
+      const d = pad(now.getDate());
+      const weekday = weekdays[now.getDay()];
+      dateEl.textContent = `${y} 年 ${m} 月 ${d} 日  ${weekday}`;
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // 番茄钟
+    const pomodoroDisplay = document.getElementById("pomodoroDisplay");
+    const pomodoroInput = document.getElementById("pomodoroInput");
+    const btnStart = document.getElementById("btnStart");
+    const btnPause = document.getElementById("btnPause");
+    const btnReset = document.getElementById("btnReset");
+    const flashOverlay = document.getElementById("flashOverlay");
+    const modalOverlay = document.getElementById("modalOverlay");
+    const btnModalClose = document.getElementById("btnModalClose");
+
+    let remainingSeconds = 25 * 60;
+    let timerId = null;
+    let isRunning = false;
+    let isPaused = false;
+
+    function getInputMinutes() {
+      const val = parseInt(pomodoroInput.value, 10);
+      if (isNaN(val) || val < 1) return 25;
+      return Math.min(val, 180);
+    }
+
+    function formatPomodoro(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${pad(m)}:${pad(s)}`;
+    }
+
+    function updatePomodoroDisplay() {
+      pomodoroDisplay.textContent = formatPomodoro(remainingSeconds);
+    }
+
+    function setButtonsState() {
+      btnStart.disabled = isRunning;
+      btnPause.disabled = !isRunning;
+      pomodoroInput.disabled = isRunning;
+    }
+
+    function triggerTickAnimation() {
+      pomodoroDisplay.classList.remove("tick");
+      void pomodoroDisplay.offsetWidth;
+      pomodoroDisplay.classList.add("tick");
+    }
+
+    function onTimerEnd() {
+      clearInterval(timerId);
+      timerId = null;
+      isRunning = false;
+      isPaused = false;
+      remainingSeconds = 0;
+      updatePomodoroDisplay();
+      pomodoroDisplay.classList.remove("running", "tick");
+      setButtonsState();
+
+      flashOverlay.classList.add("active");
+      flashOverlay.addEventListener("animationend", function onFlashEnd() {
+        flashOverlay.classList.remove("active");
+        flashOverlay.removeEventListener("animationend", onFlashEnd);
+      }, { once: true });
+
+      modalOverlay.classList.add("show");
+    }
+
+    function tick() {
+      if (remainingSeconds <= 0) {
+        onTimerEnd();
+        return;
+      }
+      remainingSeconds -= 1;
+      updatePomodoroDisplay();
+      triggerTickAnimation();
+      if (remainingSeconds <= 0) {
+        onTimerEnd();
+      }
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+
+      if (!isPaused) {
+        const minutes = getInputMinutes();
+        pomodoroInput.value = minutes;
+        remainingSeconds = minutes * 60;
+        updatePomodoroDisplay();
+      }
+
+      isRunning = true;
+      isPaused = false;
+      pomodoroDisplay.classList.add("running");
+      setButtonsState();
+      triggerTickAnimation();
+
+      timerId = setInterval(tick, 1000);
+    }
+
+    function pauseTimer() {
+      if (!isRunning) return;
+      clearInterval(timerId);
+      timerId = null;
+      isRunning = false;
+      isPaused = true;
+      pomodoroDisplay.classList.remove("running", "tick");
+      setButtonsState();
+    }
+
+    function resetTimer() {
+      clearInterval(timerId);
+      timerId = null;
+      isRunning = false;
+      isPaused = false;
+      pomodoroDisplay.classList.remove("running", "tick");
+      modalOverlay.classList.remove("show");
+      flashOverlay.classList.remove("active");
+
+      const minutes = getInputMinutes();
+      pomodoroInput.value = minutes;
+      remainingSeconds = minutes * 60;
+      updatePomodoroDisplay();
+      setButtonsState();
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove("show");
+      resetTimer();
+    }
+
+    btnStart.addEventListener("click", startTimer);
+    btnPause.addEventListener("click", pauseTimer);
+    btnReset.addEventListener("click", resetTimer);
+    btnModalClose.addEventListener("click", closeModal);
+    modalOverlay.addEventListener("click", (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    pomodoroInput.addEventListener("change", () => {
+      if (!isRunning && !isPaused) {
+        const minutes = getInputMinutes();
+        pomodoroInput.value = minutes;
+        remainingSeconds = minutes * 60;
+        updatePomodoroDisplay();
+      }
+    });
+
+    updatePomodoroDisplay();
+    setButtonsState();
+  </script>
+</body>
+</html>
