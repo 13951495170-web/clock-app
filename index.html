@@ -10,12 +10,16 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="#1a1040">
   <title>数字时钟</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icons/icon.svg">
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&amp;display=swap"
+    rel="stylesheet"
+    crossorigin="anonymous"
+  >
   <style>
     *,
     *::before,
@@ -33,7 +37,7 @@
     }
 
     body {
-      font-family: "Orbitron", monospace, sans-serif;
+      font-family: "Orbitron", "SF Mono", "Menlo", "Consolas", ui-monospace, monospace, sans-serif;
       background: linear-gradient(135deg, #0a0e27 0%, #1a1040 35%, #2d1b69 65%, #0f1a3d 100%);
       background-attachment: fixed;
       color: #e0f7ff;
@@ -714,6 +718,19 @@
 
     updatePomodoroDisplay();
     setButtonsState();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("./sw.js", { scope: "./" })
+          .then((reg) => {
+            console.log("Service Worker 已注册，作用域:", reg.scope);
+          })
+          .catch((err) => {
+            console.warn("Service Worker 注册失败:", err);
+          });
+      });
+    }
   </script>
 </body>
 </html>

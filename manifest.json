@@ -4,6 +4,7 @@
   "description": "科技感数字时钟与番茄钟倒计时",
   "start_url": "./index.html",
   "scope": "./",
+  "id": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0a0e27",
